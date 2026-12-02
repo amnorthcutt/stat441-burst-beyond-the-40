@@ -218,3 +218,6 @@ Everyone should agree on the Phase 1 metric choice before Phase 3 starts.
 - Miguens et al. (2024), automated in-situ A–S profiling in rugby, PMC10784250
 - `shorts` R package (Jovanović), in-situ model implementation
 - NFL Big Data Bowl 2027 overview (operations.nfl.com)
+
+### Scope decision (user, Dec 2): narrow the report
+The draft went too broad. The report will prove one sentence: **"Burst is real and different from the 40, but it doesn't help receivers get open."** The in-game measures, production outcomes, top/bottom and quadrant case studies, and most of the combine-vs-game section get cut. The work is handed to teammates. See `HANDOFF.md` for the keep/cut table and the task split.

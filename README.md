@@ -6,6 +6,7 @@ STAT 441 Project 3 (2027 NFL Big Data Bowl). Does a combine acceleration ("Burst
 - `analysis/00_build_cache.R`: reduces the raw Big Data Bowl CSVs to the receiver-only files in `data/derived/`
 - `analysis/01`–`04`: Burst metric, game profiles, outcome models, case studies (run by the report)
 - `plots/`: figures written by the scripts
+- `HANDOFF.md`: **start here**: the agreed conclusion and what to cut
 - `PROJECT_PLAN.md`: plan and progress log
 
 ## Reproduce
