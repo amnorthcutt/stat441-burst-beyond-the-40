@@ -39,7 +39,7 @@ Two lines must stay in the report and the talk, because they make the null resul
 - The top/bottom separators table.
 - The quadrant figure.
 
-The full version is preserved on the `main` branch.
+The full 33-page version is preserved at the git tag `full-version` (`git checkout full-version`).
 
 **Verified:** every number the report kept matches the full version exactly (ladder, effects, robustness, bootstrap, cross-validation, production, case study; same 29,725 routes and 74 receivers).
 

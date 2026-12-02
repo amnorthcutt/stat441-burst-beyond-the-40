@@ -228,7 +228,7 @@ The draft went too broad. The report will prove one sentence: **"Burst is real a
   - `03`: in-game cross-fitting (`b3_ingame`), top-speed checks (`b3_topspeed`), ladder rungs M1b/M2/M5, the in-game secondary models, Fig 6.
   - `02`: the confound check (`b2_confound`).
   - `04`: the top/bottom table and the quadrant figure.
-  - Their output files are deleted (still on `main`).
+  - Their output files are deleted (still in the `full-version` tag).
 - **Fig 5** is now combine-only and serves as the main-result figure.
 - **H2** is now addressed explicitly: the 40 beats burst on deep routes, but the 40's CI just includes 0, so H2 is only weakly supported.
 - **Verified:** every kept result is identical to the full version (max abs diff 0 across 13 result files), with the same samples (29,725 routes / 84 WRs; ladder 25,412 / 74). The 10-yd split filter was dropped from the ladder sample after confirming all 74 WRs have one.
