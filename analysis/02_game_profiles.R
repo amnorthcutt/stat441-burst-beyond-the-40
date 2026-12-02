@@ -97,8 +97,7 @@ halves <- Reduce(function(a, b) merge(a, b, by = c("nfl_id", "half"), all = TRUE
                       top_half, rb_half))
 keep_ids <- gp[ok_profile == TRUE & ok_release == TRUE, nfl_id]
 halves <- halves[nfl_id %in% keep_ids]
-saveRDS(halves, "data/derived/game_profiles_halves.rds")   # used for cross-fitting in Phase 3
-saveRDS(gh, "data/derived/game_halves_key.rds")            # which half each player-game is in
+saveRDS(gh, "data/derived/game_halves_key.rds")  # which half each player-game is in (used for SOE reliability in 03)
 game_vars <- c("A0_game", "S0_game", "tau_game", "top_speed_game", "release_10", "release_15")
 relia <- rbindlist(lapply(game_vars, function(v) {
   w <- dcast(halves[, .(nfl_id, half, val = get(v))], nfl_id ~ half, value.var = "val")
@@ -131,26 +130,6 @@ cmp[, r_corrected := r / sqrt(rel_comb * pmax(rel_game, 0.05))]
 setorder(cmp, combine, game)
 print(cmp, digits = 2)
 fwrite(cmp, "data/derived/combine_vs_game.csv")
-
-## ---- b2_confound ----
-# Confounding check: sample size and role
-# Max-effort measures grow with the number of frames (more chances to hit a high
-# value), and game top speed reflects how often a WR runs deep. Re-test Burst ->
-# game measures holding frames, deep-route share and weight fixed.
-mix <- routes[, .(share_deep = mean(route_ran %in% c("GO", "POST", "CORNER"))), by = nfl_id]
-cg  <- merge(cg, mix, by = "nfl_id")
-cg[, log_frames := log(n_frames)]
-cat("\nGame measures vs. sample size and role:\n")
-print(round(cor(cg[, .(A0_game, tau_game, S0_game, top_speed_game, release_10)],
-                cg[, .(log_frames, share_deep, combine_weight)], use = "pairwise"), 2))
-adj <- rbindlist(lapply(c("A0_game", "tau_game", "S0_game", "top_speed_game", "release_10"), function(v)
-  rbindlist(lapply(c("time_to_top_gear", "top_speed"), function(x) {
-    f <- lm(reformulate(c(x, "log_frames", "share_deep", "combine_weight"), v), cg)
-    data.table(game = v, combine = x, t_adjusted = summary(f)$coef[x, "t value"],
-               p_adjusted = summary(f)$coef[x, "Pr(>|t|)"])
-  }))))
-print(adj, digits = 2)
-fwrite(adj, "data/derived/combine_vs_game_adjusted.csv")
 
 ## ---- b2_figs ----
 # =============================================================================
