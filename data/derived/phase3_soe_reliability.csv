@@ -1,0 +1,3 @@
+measure,n,r_half,rel_full
+SOE (shrunk random effect),81,0.428045402584668,0.599484304644564
+Mean context residual (>=100 plays/half),43,0.454182063526116,0.624656396084009

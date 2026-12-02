@@ -1,0 +1,491 @@
+---
+title: "Burst Beyond the 40"
+subtitle: "Does a combine acceleration metric explain NFL wide receiver success? — STAT 441 Project 3, 2027 NFL Big Data Bowl"
+author: "Team XX: [names]"
+date: 2026-12-04
+format:
+  typst:
+    toc: true
+    toc-depth: 2
+    number-sections: true
+    papersize: us-letter
+    margin:
+      x: 0.9in
+      y: 0.9in
+    fontsize: 10.5pt
+    fig-format: png
+    include-in-header:
+      - text: |
+          #show raw.where(block: true): set text(size: 7.5pt)
+          #show raw.where(block: true): set par(justify: false)
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(comment = "", fig.align = "center")
+options(knitr.kable.NA = "")
+# Every analysis step lives in analysis/*.R. Sections marked "## ---- label ----"
+# are pulled in below, run in order, and shown next to the text that explains them.
+for (f in c("analysis/01_combine_burst.R", "analysis/02_game_profiles.R",
+            "analysis/03_outcome_models.R", "analysis/04_case_studies.R")) knitr::read_chunk(f)
+fmt2 <- function(x) sprintf("%.2f", x)
+fmt3 <- function(x) sprintf("%.3f", x)
+pv <- function(p) ifelse(p < 0.001, "< 0.001", sprintf("= %.2f", p))
+kt <- function(x, digits = 2, ...) knitr::kable(x, format = "pipe", digits = digits, ...)
+```
+
+# Executive summary {.unnumbered}
+
+Every spring, NFL teams time draft prospects in the 40-yard dash. The 40 is one number, but it blends two different abilities: how quickly a player gets up to speed (his *burst*) and how fast he can ultimately run (his *top speed*). Two receivers can post the same 40 in very different ways. If burst matters in a way the 40 hides, teams could use it to separate prospects who look identical on paper.
+
+We used player-tracking data recorded during the 2023–2025 NFL Scouting Combines and the following NFL seasons to build a burst statistic for 94 wide receivers. Burst is how long a player needs to go from a jog to near his own top speed during the 40. We chose the version that gave the most consistent answer across a player's two attempts and was not just another way of measuring the 40. Before looking at any NFL results, we confirmed that it explains part of the official 40 time that top speed alone does not. Burst is real, measurable, and different from the 40.
+
+We then asked whether burst helps receivers get open in NFL games. Using about 30,000 routes, we compared each receiver's distance from the nearest defender when the ball was thrown with what we would expect given the route, coverage, time before the throw and game situation. We also measured how each receiver accelerates in games.
+
+What we found:
+
+- **Top speed carries over; burst does not.** Receivers who were fast at the combine are fast in games. Receivers with good combine burst do not accelerate differently in games, even off the line.
+- **Burst does not help receivers get open.** Once the 40 is known, burst adds nothing, including on short routes where we expected it to matter most. The official 10-yard split does no better. Every check we ran agreed.
+- **Top speed does help, a little.** Faster receivers gain slightly more separation, about a tenth of a yard for a clearly faster player, on short routes as well as deep ones.
+- **Receivers differ less than people think.** Once the situation is accounted for, the gap between a typical good and a typical poor separator is only a few tenths of a yard. Most of what decides separation is the play, not the player.
+- **Burst did not predict targets, receiving yards, yards after the catch or scoring value either.**
+
+Ladd McConkey and Jalin Hyatt show the pattern: both ran about a 4.40. McConkey reached top gear far sooner, but Hyatt, who kept building speed, gained more separation. McConkey still produced far more per route, a reminder that getting open is only one part of a receiver's value.
+
+For a front office, the takeaway is to trust the top-speed part of the 40 and not to pay extra for a fast start in a straight-line sprint. Next steps: measure acceleration out of cuts in the combine's route drills, and use defender positions to study separation as it develops.
+
+# Introduction and background
+
+## The question
+
+The 40-yard dash is the most watched drill at the NFL Scouting Combine, and for wide receivers it is a headline number. But a 40 time is the end result of a whole sprint. A player can run a 4.40 by exploding out of his stance and then plateauing, or by starting slowly and building to a higher top speed. Scouts talk about these as different traits ("burst" versus "long speed"), and football intuition suggests they matter in different places: burst on slants and hitches, where routes are short and the break comes early, and long speed on go routes and posts.
+
+The combine already reports one acceleration number, the 10-yard split. But it is timed over a short distance and varies little between receivers (1.46–1.61 s in our data), so it may not capture burst well. Since 2023, the NFL has tracked combine drills with the same Next Gen Stats system used in games, recording each player's position ten times per second. That makes it possible to measure the whole sprint, not just two split times.
+
+The 2027 Big Data Bowl asks participants to connect pre-draft information to NFL performance. We ask:
+
+1. **Can tracking data give a reliable burst statistic that adds information beyond the 40?**
+2. **Does combine burst show up in how receivers move in NFL games?**
+3. **Does burst help explain which receivers get open and produce, beyond the 40?**
+
+## Hypotheses (fixed before looking at outcomes)
+
+- **H1 (primary).** After controlling for the 40, receivers with better combine burst get more separation on short and breaking routes.
+- **H2.** On vertical routes, the 40 (top speed) matters more than burst.
+- **H3.** Better burst leads to more yards after the catch than expected.
+
+The burst metric was chosen by a rule based only on measurement quality, before any NFL outcome was opened (Section 3.2). The analysis plan, including the sequence of models in Section 5, was also fixed in advance. That matters because, with fewer than 100 receivers, trying many versions of a metric against outcomes would make chance findings easy to produce.
+
+# Data
+
+All data come from the 2027 Big Data Bowl release. We use the files below, restricted to receivers (players listed as WR at the combine). The script `analysis/00_build_cache.R` (Appendix) reduces the 2.3 GB of raw files to about 22 MB of receiver-only files in `data/derived/`, which every other step reads.
+
+| File | Contents | What we use |
+|---|---|---|
+| `combine_results.csv` | Official combine results, 2023–25 drafts | 40 time, 10-yd split, weight for 107 WRs |
+| `combine_tracking.csv` | 10 Hz tracking of combine drills | 176 tracked 40s for 94 WRs (usually 2 attempts each) |
+| `game_tracking_2023–25.csv` | 10 Hz game tracking (drafted players only; no defenders or ball) | 3.4 M receiver frames |
+| `player_play.csv` | One row per player per play | Route, separation at the throw, cushion, coverage, targets, yards, YAC, EPA |
+| `players.csv`, `games.csv` | Draft pick, season, game type | Draft capital, season filters |
+
+Two features of the data shape the analysis. First, **game tracking includes only the drafted players**, so we can't compute separation ourselves. We rely on the provided `separation_at_pass_forward` (distance to the nearest defender when the ball is thrown), which is recorded on about 38,000 receiver routes whether or not the receiver was targeted. Second, the **combine clips start after the player is already moving** (first-frame speed is about 0.5 yd/s), so the true start of each sprint isn't recorded. This turns out to matter a great deal for measuring burst.
+
+# Building a burst statistic
+
+## Measuring the sprint without knowing when it started
+
+```{r b1_load}
+```
+
+The obvious measures of acceleration, such as time to 10 yards or peak acceleration in the first second, all depend on knowing when the sprint began. Because the clips start mid-movement, we instead index the sprint by **speed**: the time between two speeds, the acceleration at a given speed, or the distance needed to reach a speed. None of these depend on where the clock started. The helper `cross()` interpolates when a player's speed first crosses a value. `attempt_metrics()` computes 19 candidate measures for each attempt.
+
+```{r b1_metrics}
+```
+
+## Which measures repeat? Choosing the metric by reliability alone
+
+A useful trait should give a similar answer on a player's two attempts. For each candidate we computed the correlation between attempts and the correlation with the official 40 (a burst metric that just reproduces the 40 adds nothing).
+
+```{r b1_repeat}
+#| output: false
+```
+
+```{r b1_choose}
+#| output: false
+```
+
+```{r}
+#| label: tbl-candidates
+#| echo: false
+#| tbl-cap: "Candidate measures from the tracked 40 (82 WRs with two attempts). r_attempts: correlation between a player's two attempts; rel_mean2: reliability of the two-attempt average (Spearman-Brown); r_forty: correlation with the official 40; coverage: share of attempts where the measure is defined."
+kt(score[order(-r_attempts), .(metric, r_attempts, rel_mean2, r_forty, coverage,
+                               eligible = burst_eligible, chosen)])
+```
+
+The selection rule was: not a top-speed measure; correlation with the 40 below 0.4 in absolute value; defined for at least 90% of attempts; then the highest attempt-to-attempt correlation. It picks **time to top gear**: the seconds from 2 yd/s to 90% of the player's own top speed. Its attempts correlate at `r fmt2(score[chosen == TRUE, r_attempts])` (reliability `r fmt2(score[chosen == TRUE, rel_mean2])` for the two-attempt average), and it is nearly unrelated to the 40 (r = `r fmt2(score[chosen == TRUE, r_forty])`). "Acceleration at 4 yd/s" repeated slightly better but is missing for `r round(100 * (1 - score[metric == "a_at4", coverage]))`% of attempts, because the acceleration peak often comes after 4 yd/s.
+
+![How consistently each candidate measure repeats between a player's two 40 attempts. Measures that depend on the start of the sprint (bottom) barely repeat. Top speed (grey, top) repeats well but is what the 40 already measures.](plots/phase1/fig3_reliability_scorecard.png){#fig-scorecard width=88%}
+
+@fig-scorecard shows the central measurement problem. **Top speed is easy to measure** (attempts correlate at `r fmt2(score[metric == "vmax", r_attempts])`). **The first steps are not**: peak acceleration and the time from 2 to 6 yd/s barely repeat, because each clip starts mid-movement and the smoothed early acceleration varies from attempt to attempt. We also tested whole-curve alternatives, such as a fitted sprint time constant and time lost against top speed (`analysis/probes/04_probe_robust_burst.R`). They repeated worse (r = 0.28–0.34).
+
+```{r b1_players}
+```
+
+Each receiver's **Burst** is his time to top gear averaged over his attempts, turned into a z-score where higher means quicker. Brian Thomas has only one tracked attempt and is about 4 SD quicker than anyone else on every version of the metric we tried, so it isn't a quirk of the 90% cutoff. To keep a single attempt from driving results, all models use Burst capped at ±3 SD (`burst_score_w`). Section 5.5 shows that results don't change without the cap or without single-attempt players.
+
+## An independent check: does Burst explain the official 40?
+
+If time to top gear captures something real, it should help explain the officially timed 40, which is measured separately from the tracking system. A simple sprint model says 40 time ≈ 40 / top speed + time spent getting up to speed.
+
+```{r b1_decomp}
+#| output: false
+```
+
+```{r}
+#| label: tbl-decomp
+#| echo: false
+#| tbl-cap: "Explaining official 40 times (94 WRs)."
+kt(decomp, digits = 3)
+```
+
+Top speed alone explains `r round(100 * decomp$r2[1])`% of the variation in official 40 times. Adding time to top gear raises this to `r round(100 * decomp$r2[2])`% (F = `r sprintf("%.1f", anova(m_speed, m_both)$F[2])`, p `r pv(anova(m_speed, m_both)$"Pr(>F)"[2])`). Burst is real, and it is a different part of the 40 from top speed (@fig-burst-forty). The **official 10-yard split, by contrast, is essentially unrelated to every tracking measure** (correlation `r fmt2(score[chosen == TRUE, r_10split])` with Burst, and at most `r fmt2(max(abs(score$r_10split)))` with any candidate). This suggests it is a weak measure of acceleration.
+
+```{r b1_figs}
+#| echo: false
+#| output: false
+```
+
+![Burst vs. the official 40 for every receiver. The two are nearly unrelated, so receivers with the same 40 can have very different burst.](plots/phase1/fig2_burst_vs_forty.png){#fig-burst-forty width=85%}
+
+**What Burst means.** Burst measures how early a player reaches his top gear, the time constant of his sprint curve. It is *not* simply first-step explosiveness. For two players with the same 40, the one with quicker Burst has a lower top speed: an early-plateau profile versus a "keeps building speed" profile. @fig-pair-combine shows this for Ladd McConkey and Jalin Hyatt, the pair with nearly identical 40s and the largest Burst gap among receivers with two attempts and at least 200 NFL routes (chosen from route counts only, not outcomes).
+
+![Combine 40 speed curves for McConkey (4.39) and Hyatt (4.40), aligned at 2 yd/s. Circles mark 90% of each player's own top speed. McConkey levels off early, while Hyatt keeps accelerating to a higher top speed.](plots/phase1/fig1_pair_speed_curves.png){#fig-pair-combine width=85%}
+
+# Does combine burst show up in games?
+
+Before asking whether burst helps receivers get open, we checked whether it shows up in how receivers move in games. Receivers rarely run all-out in games (even on go routes they average only about 7 yd/s 2.5 s after the snap), so we can't time them to 90% of top speed. Instead we use measures built from each player's hardest efforts.
+
+```{r b2_load}
+```
+
+**In-game acceleration–speed profile.** Following the "in-situ" method from soccer GPS research (Morin et al., 2021), we group every frame of a player's games by speed, keep the two highest forward accelerations at each speed (his hardest efforts), and fit a straight line. Its intercept is his maximal acceleration (A0), the point where it reaches zero is his top speed (S0), and their ratio is his **game time constant**, the in-game analog of time to top gear.
+
+```{r b2_insitu}
+```
+
+**Game top speed and release speed.** Game top speed is the 95th percentile of a player's per-play maximum speed. Release speed is his speed 1.0 s after the snap on routes that start from a standstill (92.5% of routes), minus the league average for that route type so that route mix doesn't count.
+
+```{r b2_top_release}
+```
+
+```{r b2_assemble}
+#| output: false
+```
+
+```{r b2_reliability}
+#| output: false
+```
+
+```{r}
+#| label: tbl-game-rel
+#| echo: false
+#| tbl-cap: "Game measures repeat well: correlation between a receiver's odd- and even-numbered games, and the implied reliability over all his games."
+kt(relia)
+```
+
+```{r b2_compare}
+#| output: false
+```
+
+```{r b2_confound}
+#| output: false
+```
+
+```{r b2_figs}
+#| echo: false
+#| output: false
+```
+
+![Combine traits vs. game traits for the `r nrow(cg)` receivers with both. Top speed carries over; Burst does not, including off the line of scrimmage.](plots/phase2/fig4_combine_vs_game.png){#fig-combine-game width=100%}
+
+The game measures are stable traits (@tbl-game-rel). **Top speed carries over**: combine top speed and game top speed correlate at `r fmt2(cmp[combine == "top_speed" & game == "top_speed_game", r])` (95% CI `r fmt2(cmp[combine == "top_speed" & game == "top_speed_game", lo])` to `r fmt2(cmp[combine == "top_speed" & game == "top_speed_game", hi])`). **Burst does not**: time to top gear correlates `r fmt2(cmp[combine == "time_to_top_gear" & game == "tau_game", r])` with the game time constant and `r fmt2(cmp[combine == "time_to_top_gear" & game == "release_10", r])` with release speed, and every confidence interval includes zero (@fig-combine-game).
+
+Two of the game measures depend on how a receiver is used. Maximal acceleration rises with the number of frames a player has (more chances to hit a high value), and game top speed rises with the share of deep routes he runs. Adjusting for both, and for weight, does not change the conclusion (@tbl-adjusted).
+
+```{r}
+#| label: tbl-adjusted
+#| echo: false
+#| tbl-cap: "Combine trait -> game measure, adjusting for log(frames), deep-route share and weight. t and p for the combine trait."
+kt(adj, digits = 3)
+```
+
+# Does burst help receivers get open?
+
+## Outcome: separation over expected
+
+```{r b3_load}
+```
+
+Our primary outcome is separation at the throw (`separation_at_pass_forward`), modeled play by play. Separation depends heavily on context, so the model adjusts for route type, **time from snap to throw** (computed from the tracking events, since it isn't in `player_play`), cushion, man/zone coverage, alignment, down, distance and season. We use regular-season and postseason routes. Screens, wheels and angle routes are dropped because separation means something different on them.
+
+```{r b3_data}
+```
+
+```{r b3_predictors}
+```
+
+For route $j$ by receiver $i$:
+
+$$
+\text{sep}_{ij} = \mathbf{x}_{ij}^\top \boldsymbol\beta + \mathbf{w}_i^\top \boldsymbol\gamma + u_i + \varepsilon_{ij}, \qquad u_i \sim N(0, \sigma_u^2), \;\; \varepsilon_{ij} \sim N(0, \sigma^2)
+$$
+
+where $\mathbf{x}_{ij}$ is the play context, $\mathbf{w}_i$ the receiver's combine traits (standardized), and $u_i$ his **separation over expected (SOE)**, the part of his separation that context and traits don't explain. Models are fit with `lme4` (Bates et al., 2015) by maximum likelihood so that nested models can be compared with likelihood-ratio tests.
+
+## Is there anything to explain?
+
+```{r b3_soe_rel}
+#| echo: true
+#| output: false
+```
+
+Receivers do differ (likelihood-ratio test for any receiver variation: χ² = `r sprintf("%.0f", re_test$Chisq[2])`, p `r pv(re_test$"Pr(>Chisq)"[2])`), and SOE is moderately stable: a receiver's odd- and even-game SOE correlate at `r fmt2(soe_rel$r_half[1])` (reliability about `r fmt2(soe_rel$rel_full[1])` over all games). But the differences are small: the receiver-to-receiver SD is **`r fmt2(sqrt(vc_all$vcov[1]))` yards**, against `r fmt2(sqrt(vc_all$vcov[2]))` yards from play to play. Receivers account for only `r sprintf("%.1f", 100 * vc_all$vcov[1] / sum(vc_all$vcov))`% of the separation that context doesn't explain. This limits how much any trait can explain.
+
+## The model ladder
+
+```{r b3_ladder}
+#| output: false
+```
+
+Each rung adds one thing to the context-only model M0, so each comparison answers one question (@tbl-ladder, @tbl-lrt): what does the 40 explain (M1)? Does the official 10-yard split add to it (M1b)? Does Burst alone (M2), or **Burst beyond the 40 (M3 vs. M1, the main test)**? Does Burst matter differently on short and deep routes (M4, H1/H2)? Does it survive draft position (M5)? `r uniqueN(lad$nfl_id)` receivers have all three combine measures. 24 of the 94 tracked receivers went undrafted. Rather than drop them, we give them pick 260 plus an undrafted indicator.
+
+```{r}
+#| label: tbl-ladder
+#| echo: false
+#| tbl-cap: "Model ladder for separation (yards). share_player_var_explained: drop in the receiver variance relative to M0."
+kt(lad_tab[, .(model, df, AIC, player_sd, share_player_var_explained)], digits = 3)
+```
+
+```{r}
+#| label: tbl-lrt
+#| echo: false
+#| tbl-cap: "Likelihood-ratio tests between rungs."
+kt(lrt_tab, digits = 3)
+```
+
+```{r}
+#| label: tbl-coefs
+#| echo: false
+#| tbl-cap: "Effects per 1 SD (yards of separation). For forty_z, positive means a slower 40. For burst_z, positive means quicker burst."
+kt(coef_tab, digits = 3)
+```
+
+The 40 has a small effect: one SD faster means `r fmt3(-coef_tab[model == "M3" & term == "forty_z", est])` more yards of separation (95% CI `r fmt3(-coef_tab[model == "M3" & term == "forty_z", hi])` to `r fmt3(-coef_tab[model == "M3" & term == "forty_z", lo])`). **Burst adds nothing beyond the 40** (M3 vs. M1: p `r pv(lrt_tab[comparison == "M3 vs M1", p])`). On short routes, where H1 expected it to matter most, its effect is `r fmt3(coef_tab[model == "M4" & term == "route_groupshort:burst_z", est])` yards per SD (`r fmt3(coef_tab[model == "M4" & term == "route_groupshort:burst_z", lo])` to `r fmt3(coef_tab[model == "M4" & term == "route_groupshort:burst_z", hi])`). **H1 is not supported**, and the estimate even points the wrong way. The official 10-yard split and draft position don't add significantly either.
+
+![Share of between-receiver differences in SOE explained at each rung, with likelihood-ratio tests.](plots/phase3/fig6_ladder_variance.png){#fig-ladder width=95%}
+
+## Prediction and uncertainty at the receiver level
+
+The effective sample size for a combine trait is the number of receivers, not the number of plays. So we also work at the receiver level: estimate each receiver's SOE from the context-only model (overall, and separately for short and deep routes), predict it from combine traits with leave-one-receiver-out cross-validation, and bootstrap receivers for confidence intervals.
+
+```{r b3_cv_boot}
+#| output: false
+```
+
+```{r}
+#| label: tbl-cv
+#| echo: false
+#| tbl-cap: "Leave-one-receiver-out prediction error for receiver SOE. pct_better_than_none: improvement over predicting the average."
+kt(cv_tab[outcome == "soe"], digits = 3)
+```
+
+```{r}
+#| label: tbl-boot
+#| echo: false
+#| tbl-cap: "Receiver bootstrap (2,000 resamples): SOE ~ 40 + Burst."
+kt(boot, digits = 3)
+```
+
+No combination of combine traits predicts a held-out receiver's SOE more than about `r sprintf("%.1f", max(cv_tab$pct_better_than_none))`% better than the average, and the bootstrap intervals for Burst include zero for overall, short-route and deep-route SOE.
+
+## Robustness
+
+```{r b3_robust}
+#| output: false
+```
+
+```{r}
+#| label: tbl-robust
+#| echo: false
+#| tbl-cap: "The Burst effect under alternative samples and definitions (yards of separation per 1 SD)."
+kt(rob_tab[, .(check, model, est, lo, hi, n_wr)], digits = 3)
+```
+
+The null result for Burst holds with only two-attempt receivers, with the uncapped metric, in the regular season only, and on targeted routes only (@tbl-robust).
+
+## In-game acceleration (secondary, not pre-draft)
+
+Even if combine burst doesn't transfer, acceleration *in games* might still help receivers get open. We added the three game measures to the separation model. To keep a play from helping measure the trait it is tested against, the analysis is **cross-fitted**: plays in a receiver's odd-numbered games use his game measures from his even-numbered games, and vice versa.
+
+```{r b3_ingame}
+#| output: false
+```
+
+```{r}
+#| label: tbl-ingame
+#| echo: false
+#| tbl-cap: "In-game measures -> separation (cross-fitted). Effects per 1 SD; tau_z positive means slower to top gear."
+kt(g_coef, digits = 3)
+```
+
+```{r}
+#| label: tbl-ingame-lrt
+#| echo: false
+#| tbl-cap: "Likelihood-ratio tests for the in-game measures."
+kt(rbind(g_lrt, c_lrt, fill = TRUE), digits = 4)
+```
+
+```{r b3_topspeed}
+#| output: false
+```
+
+Adding the game measures improves the model (p `r pv(g_lrt[comparison == "G1 vs G0", p])`), but **only game top speed matters**: `r fmt3(g_coef[model == "G1" & term == "tspeed_z", est])` yards per SD (`r fmt3(g_coef[model == "G1" & term == "tspeed_z", lo])` to `r fmt3(g_coef[model == "G1" & term == "tspeed_z", hi])`), on short and deep routes alike. Release speed and the game time constant show nothing. Two checks support reading this as an athletic effect rather than a role effect (@tbl-topspeed). It grows when deep-route share is held fixed. And **pre-draft top speed, tracked at the combine, also predicts separation** (`r fmt3(chk[term == "cts_z", est])`, CI `r fmt3(chk[term == "cts_z", lo])` to `r fmt3(chk[term == "cts_z", hi])`). Getting open in the NFL can't cause a faster combine sprint. The pre-draft effect is about half the in-game one, so part of the in-game effect may run the other way (open receivers can run freely). That is a hypothesis we haven't tested.
+
+```{r}
+#| label: tbl-topspeed
+#| echo: false
+#| tbl-cap: "Top speed: role and pre-draft checks (yards of separation per 1 SD)."
+kt(chk, digits = 3)
+```
+
+```{r b3_figs}
+#| echo: false
+#| output: false
+```
+
+![Every effect on separation in one place. Signs are flipped so that right means "better athlete gets more separation." Combine effects are in blue, in-game (cross-fitted) in orange.](plots/phase3/fig5_effects_forest.png){#fig-forest width=100%}
+
+## Secondary outcomes: production
+
+```{r b3_secondary}
+#| output: false
+```
+
+```{r}
+#| label: tbl-secondary
+#| echo: false
+#| tbl-cap: "Receiver-level production outcomes (57 WRs with at least 100 routes), adjusting for draft pick and undrafted status. tprr: targets per route (logit scale); yprr: yards per route; yacoe: yards after catch over expected; epa_per_target. Exploratory: 24 coefficients are tested."
+kt(sec_tab[!term %in% c("pick_z", "undrafted"), .(outcome, term, est, se, p)], digits = 3)
+```
+
+Burst predicts none of targets per route, yards per route, YAC over expected (H3 not supported) or EPA per target (all p > 0.17). The one nominally significant result is that a *slower* 40 goes with more YAC over expected (p ≈ 0.02). With 24 coefficients tested, it is likely noise (or a size and strength effect) and we don't put weight on it.
+
+# Case studies
+
+```{r b4_load}
+```
+
+```{r b4_pair}
+#| output: false
+```
+
+```{r}
+#| label: tbl-pair
+#| echo: false
+#| tbl-cap: "Same 40, opposite burst. SOE: separation over expected. Production is 2023-25 regular season and postseason."
+rows <- list("Draft year" = c("draft_year", "%.0f"), "Official 40 (s)" = c("forty", "%.2f"),
+             "Time to top gear (s)" = c("time_to_top_gear", "%.2f"),
+             "Burst (SD, + = quicker)" = c("burst", "%+.2f"),
+             "Combine top speed (mph)" = c("top_speed_mph", "%.1f"),
+             "Game top speed (mph)" = c("game_top_mph", "%.1f"),
+             "SOE, short routes (yd)" = c("soe_short", "%+.2f"),
+             "SOE, deep routes (yd)" = c("soe_deep", "%+.2f"),
+             "Targets per route" = c("tprr", "%.3f"), "Yards per route" = c("yprr", "%.2f"))
+pair_long <- data.table(measure = names(rows), t(sapply(rows, function(r)
+  sprintf(r[2], pair_tab[[r[1]]]))))
+setnames(pair_long, c("measure", pair_tab$name))
+kt(pair_long, align = "lrr")
+```
+
+**Ladd McConkey vs. Jalin Hyatt.** They ran 4.39 and 4.40. McConkey reached top gear about `r fmt2(diff(pair_tab$time_to_top_gear))` s sooner, one of the quickest Burst values in the class, while Hyatt kept building speed to the higher top speed (@fig-pair-combine). If burst won on short routes, McConkey should separate better there. Instead, **Hyatt's separation over expected is higher on short and deep routes**, and he is faster in games. On Sundays they leave the line alike, and then Hyatt keeps accelerating (@fig-pair-game).
+
+The pair also shows what SOE leaves out. McConkey earns about twice as many targets per route and nearly three times the yards per route. Production depends on route running, hands, scheme and the quarterback, and separation at the throw captures only part of that.
+
+```{r b4_topbottom}
+#| output: false
+```
+
+```{r b4_quadrants}
+#| output: false
+```
+
+```{r b4_pair_game}
+#| echo: false
+#| output: false
+```
+
+![McConkey and Hyatt in games: average speed after the snap on short and deep routes.](plots/phase4/fig8_pair_game_speed.png){#fig-pair-game width=92%}
+
+```{r}
+#| label: tbl-topbottom
+#| echo: false
+#| tbl-cap: "Best and worst separators (300+ routes) with their combine and game traits."
+kt(top_bottom[, .(group, name, routes, soe, forty, burst, top_speed_mph, game_top_mph)], digits = 2)
+```
+
+The best and worst separators (@tbl-topbottom) do not split by burst: both groups mix quick- and slow-burst receivers. Game top speed separates them better: three of the top five, and none of the bottom five, are faster than the average receiver in games (`r sprintf("%.1f", mean(gp[ok_profile == TRUE, top_speed_game]) * 3600 / 1760)` mph). Splitting the class at the median 40 and median Burst (@fig-quadrants) gives the same picture: fast-40 receivers separate slightly more, and quick burst adds nothing, although the group intervals overlap.
+
+![Separation over expected for four combine groups.](plots/phase4/fig7_quadrants.png){#fig-quadrants width=92%}
+
+# Discussion
+
+The 40-yard dash bundles two traits. With combine tracking we could separate them. **Top speed** is easy to measure, carries over to games, and is linked to slightly more separation. **Burst**, as captured by a straight-line combine sprint, is measurable and distinct from the 40, but it doesn't show up in game movement or predict getting open or producing. The official 10-yard split does no better. For a front office, the practical advice is to trust the top-speed part of the 40 and not to pay a premium for a quick start in the 40.
+
+Why doesn't burst transfer? We can offer hypotheses, not tested explanations. A combine sprint starts from a three-point stance in a straight line with no defender. A route starts from a two-point stance, often against press coverage, with release moves and a break. Acceleration on the field may be more about technique and leverage than about straight-line sprint mechanics. It is also possible that a fast-start ability exists but our metric misses it, because the clips don't record the first steps (Section 3).
+
+# Limitations
+
+- **Small sample.** About 75 receivers carry all the combine information. Effects of a few hundredths of a yard can't be ruled out. The confidence intervals show the range of plausible values.
+- **Measurement.** Burst's reliability is only about 0.67, which weakens any real relationship. The first steps of the sprint aren't captured at all.
+- **The outcome is narrow.** Separation at the throw is one moment of one play. With no defender tracking we can't study separation as it develops. The McConkey case shows that production depends on much more.
+- **Selection.** Only drafted receivers who played appear in the game data, and how much a receiver plays depends on how teams rated him. The 2025 class has only one season.
+- **Possible reverse influence** for in-game measures. Receivers who are open can run freely. Cross-fitting removes same-play overlap but not this.
+
+# Future work
+
+1. **Burst out of cuts.** Combine route drills (slants, outs, curls) are also tracked. Measuring deceleration into a break and re-acceleration out of it would test the kind of acceleration receivers actually use.
+2. **Separation as it develops.** With defender tracking, model the separation gained at the release, at the break and at the catch point, rather than at one moment.
+3. **More draft classes and positions.** Repeat the analysis as more combine tracking accumulates, and for cornerbacks, where reacting to a receiver's burst is the job.
+
+# References {.unnumbered}
+
+- Bates, D., Mächler, M., Bolker, B., & Walker, S. (2015). Fitting linear mixed-effects models using lme4. *Journal of Statistical Software*, 67(1).
+- Miguens, N., et al. (2024). Individual in-situ GPS-derived acceleration-speed profiling: toward automatization and refinement in male professional rugby union players. *Sports Medicine – Open*.
+- Morin, J.-B., et al. (2021). Individual acceleration-speed profile in-situ: a proof of concept in professional football players. *Journal of Biomechanics*, 123, 110524.
+- NFL Football Operations (2026). *NFL Big Data Bowl 2027*. https://operations.nfl.com/gameday/analytics/big-data-bowl/
+- Samozino, P., et al. (2016). A simple method for measuring power, force, velocity properties, and mechanical effectiveness in sprint running. *Scandinavian Journal of Medicine & Science in Sports*, 26(6), 648–658.
+
+# Appendix: reproducing this report {.unnumbered}
+
+1. Download the 2027 Big Data Bowl files into the project folder and run `Rscript analysis/00_build_cache.R` (about one minute). This step is optional: `data/derived/` is included in the reproducibility archive.
+2. Render this document with `quarto render XX_report.qmd`. It runs `analysis/01`–`04` in order (about 30 seconds) and rewrites every figure in `plots/`.
+
+R packages: `data.table`, `lme4`, `splines`, `ggplot2`, `knitr`.
+
+The cache-building step, shown here but not run when rendering:
+
+```{r}
+#| eval: false
+#| file: analysis/00_build_cache.R
+```
+
+```{r}
+#| label: session
+#| echo: false
+sessionInfo()$R.version$version.string
+```

@@ -1,0 +1,12 @@
+# Raw 2027 Big Data Bowl files (2.3 GB; download from Kaggle into the project root)
+/*.csv
+
+# R / Quarto / OS clutter
+.RData
+.Rhistory
+.Rproj.user/
+Rplots.pdf
+.quarto/
+*_files/
+*.typ
+.DS_Store

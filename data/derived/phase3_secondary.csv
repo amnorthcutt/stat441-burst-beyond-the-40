@@ -1,0 +1,37 @@
+outcome,predictors,term,est,se,p,n_wr
+tprr,forty_z + burst_z + pick_z + undrafted,forty_z,-0.00908279914276184,0.043351566883546,0.834864985531813,57
+tprr,forty_z + burst_z + pick_z + undrafted,burst_z,0.0413859474935049,0.0345731740011008,0.236714428875489,57
+tprr,forty_z + burst_z + pick_z + undrafted,pick_z,-0.101327598873478,0.0394116780902876,0.0130411746019596,57
+tprr,forty_z + burst_z + pick_z + undrafted,undrafted,-0.018915510918108,0.176413305368747,0.915024930012749,57
+yprr,forty_z + burst_z + pick_z + undrafted,forty_z,0.00337350082271107,0.0705047289558173,0.962020789106542,57
+yprr,forty_z + burst_z + pick_z + undrafted,burst_z,0.0463009699683742,0.0580592780419434,0.42880036757461,57
+yprr,forty_z + burst_z + pick_z + undrafted,pick_z,-0.168649360486158,0.0651247621253721,0.0124337199687427,57
+yprr,forty_z + burst_z + pick_z + undrafted,undrafted,0.0641154143224457,0.27422891096926,0.816056313990254,57
+yacoe,forty_z + burst_z + pick_z + undrafted,forty_z,0.252180362067946,0.104380564650089,0.0192409888126648,57
+yacoe,forty_z + burst_z + pick_z + undrafted,burst_z,0.110187311323764,0.0803771442882544,0.176300966860886,57
+yacoe,forty_z + burst_z + pick_z + undrafted,pick_z,-0.164976304555065,0.0931983671439382,0.0825624133818756,57
+yacoe,forty_z + burst_z + pick_z + undrafted,undrafted,-0.432705913433596,0.421957213781262,0.30988673741607,57
+epa_per_target,forty_z + burst_z + pick_z + undrafted,forty_z,0.0238696505767741,0.0404034887238061,0.557225739396132,57
+epa_per_target,forty_z + burst_z + pick_z + undrafted,burst_z,0.0354885927356236,0.0318540150940337,0.270358950252129,57
+epa_per_target,forty_z + burst_z + pick_z + undrafted,pick_z,-0.0116908511935813,0.0368762745020253,0.752490917051509,57
+epa_per_target,forty_z + burst_z + pick_z + undrafted,undrafted,0.0609131300550637,0.166729278766455,0.716338376554631,57
+tprr,release_z + tau_z + tspeed_z + pick_z + undrafted,release_z,-0.0571427791696407,0.0430276037696487,0.190074949185497,57
+tprr,release_z + tau_z + tspeed_z + pick_z + undrafted,tau_z,0.0160584970027944,0.0387805980469615,0.68054761977486,57
+tprr,release_z + tau_z + tspeed_z + pick_z + undrafted,tspeed_z,-0.0451178096723684,0.0374537382298706,0.233907626371208,57
+tprr,release_z + tau_z + tspeed_z + pick_z + undrafted,pick_z,-0.120192008682976,0.0366765862013131,0.00189120748830217,57
+tprr,release_z + tau_z + tspeed_z + pick_z + undrafted,undrafted,-0.0371158778840342,0.169436751414049,0.827481932793592,57
+yprr,release_z + tau_z + tspeed_z + pick_z + undrafted,release_z,-0.0474880230449643,0.0703256267859861,0.502561334497097,57
+yprr,release_z + tau_z + tspeed_z + pick_z + undrafted,tau_z,0.0214012254022942,0.0645731908990748,0.741680896485917,57
+yprr,release_z + tau_z + tspeed_z + pick_z + undrafted,tspeed_z,-0.0411452807423207,0.0622810725289114,0.511817291698592,57
+yprr,release_z + tau_z + tspeed_z + pick_z + undrafted,pick_z,-0.184395403356643,0.0620594043475445,0.00451514797647332,57
+yprr,release_z + tau_z + tspeed_z + pick_z + undrafted,undrafted,0.0568164380695853,0.269152384089968,0.833655201269918,57
+yacoe,release_z + tau_z + tspeed_z + pick_z + undrafted,release_z,-0.0559857213033497,0.104894119373202,0.595843259681059,57
+yacoe,release_z + tau_z + tspeed_z + pick_z + undrafted,tau_z,0.0892717362777835,0.0964076433113822,0.358816595563366,57
+yacoe,release_z + tau_z + tspeed_z + pick_z + undrafted,tspeed_z,-0.163764829549098,0.0919352418683487,0.0808178094200227,57
+yacoe,release_z + tau_z + tspeed_z + pick_z + undrafted,pick_z,-0.158781697656107,0.0916001261184646,0.0890633172232633,57
+yacoe,release_z + tau_z + tspeed_z + pick_z + undrafted,undrafted,-0.199706359295476,0.419129808782555,0.63576864225338,57
+epa_per_target,release_z + tau_z + tspeed_z + pick_z + undrafted,release_z,0.023666797082861,0.0408384774442905,0.564788305687711,57
+epa_per_target,release_z + tau_z + tspeed_z + pick_z + undrafted,tau_z,0.0127448475007138,0.037686043211646,0.736612169752109,57
+epa_per_target,release_z + tau_z + tspeed_z + pick_z + undrafted,tspeed_z,-0.0281893661048629,0.0360804002175121,0.438242062780549,57
+epa_per_target,release_z + tau_z + tspeed_z + pick_z + undrafted,pick_z,-0.0229629196864067,0.0353603692543966,0.518995895778993,57
+epa_per_target,release_z + tau_z + tspeed_z + pick_z + undrafted,undrafted,0.0934374862419806,0.16506508579456,0.573832408590157,57

@@ -1,0 +1,9 @@
+speed,bq,route_group,mean,se,n,examples,group
+Slow 40,Slow burst,Short / breaking routes,-0.0409685952209963,0.0297957182872017,16,"Michael Wilson, Jordan Addison, Kayshon Boutte",Slow 40 + Slow burst
+Slow 40,Quick burst,Short / breaking routes,0.000830961197113858,0.0394543980983503,20,"Jonathan Mingo, Rashee Rice, Jalen Coker",Slow 40 + Quick burst
+Fast 40,Slow burst,Short / breaking routes,0.0615142915672638,0.0461568607211796,21,"Tre Tucker, Andrei Iosivas, Demario Douglas",Fast 40 + Slow burst
+Fast 40,Quick burst,Short / breaking routes,-0.00241578843218383,0.0355932966433347,17,"Ladd McConkey, Brian Thomas, Rome Odunze",Fast 40 + Quick burst
+Slow 40,Slow burst,Deep routes,-0.0452972058037924,0.0194451775232592,16,"Michael Wilson, Jordan Addison, Kayshon Boutte",Slow 40 + Slow burst
+Slow 40,Quick burst,Deep routes,0.00164142814185268,0.026708476841473,20,"Jonathan Mingo, Rashee Rice, Jalen Coker",Slow 40 + Quick burst
+Fast 40,Slow burst,Deep routes,0.0466977569024755,0.0244312880119745,21,"Tre Tucker, Andrei Iosivas, Demario Douglas",Fast 40 + Slow burst
+Fast 40,Quick burst,Deep routes,0.00403950683964642,0.0179119198058265,17,"Ladd McConkey, Brian Thomas, Rome Odunze",Fast 40 + Quick burst
